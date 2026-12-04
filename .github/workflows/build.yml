@@ -110,7 +110,8 @@ jobs:
 
   release:
     name: Publish release
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Runs for pushed tags (v*) or for commits on main whose message contains [release]
+    if: startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release]'))
     needs: [ test-linux, windows, macos ]
     runs-on: ubuntu-24.04
     steps:
@@ -118,10 +119,22 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
+      - name: Version
+        id: ver
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            echo "tag=${GITHUB_REF_NAME}" >> $GITHUB_OUTPUT
+          else
+            v=$(grep -oP 'project\(TextTranslateArena VERSION \K[0-9.]+' CMakeLists.txt)
+            echo "tag=v$v" >> $GITHUB_OUTPUT
+          fi
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:
-          name: TextTranslateArena ${{ github.ref_name }}
+          tag_name: ${{ steps.ver.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          name: TextTranslateArena ${{ steps.ver.outputs.tag }}
           body_path: docs/RELEASE_NOTES.md
           files: |
             artifacts/windows/TextTranslateArena-Windows-x64.zip
