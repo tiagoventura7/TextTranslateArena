@@ -139,4 +139,3 @@ jobs:
           files: |
             artifacts/windows/TextTranslateArena-Windows-x64.zip
             artifacts/macos/TextTranslateArena-macOS-universal.zip
-            artifacts/test-results/render.png

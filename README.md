@@ -5,7 +5,7 @@
 
 Plugin FFGL do tipo *source* (fundo transparente) que ouve uma entrada de áudio, transcreve a fala com [Whisper](https://github.com/ggml-org/whisper.cpp) **localmente (sem cloud)** e desenha legendas no ecrã, com posição, tamanho e estilo configuráveis.
 
-![Estilos](docs/styles.png)
+![TextTranslateArena](docs/images/hero.jpg)
 
 ## Funcionalidades
 
@@ -20,6 +20,16 @@ Plugin FFGL do tipo *source* (fundo transparente) que ouve uma entrada de áudio
 - **8 estilos**: Classic (contorno), TV box, Cinema yellow, Soft shadow, Neon glow, Karaoke highlight, Lower third, Minimal — com cor do texto, cor do efeito, contorno, sombra/brilho e opacidade da caixa ajustáveis; 5 fontes incluídas + fonte própria (.ttf/.otf).
 - Modo **Roll-up** (contínuo) ou **Phrase** (frase a frase), animação das palavras novas, hold/fade automático depois do silêncio, maiúsculas, *Preview text* para posicionar sem falar.
 - Escolha da **entrada de áudio** (microfone, placa de som, mesa…) e, no Windows, **System audio (loopback)** para legendar o som que o próprio computador está a tocar.
+
+## Estilos / Styles
+
+![8 estilos](docs/images/styles.jpg)
+
+## Posição, tamanho e modos / Position, size and modes
+
+![Layouts](docs/images/layouts.jpg)
+
+*Imagens geradas com o próprio motor de renderização do plugin (`render_test` + `tests/make_images.py`).*
 
 ## Instalação
 

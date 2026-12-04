@@ -2,6 +2,7 @@
 //   render_test out.png
 #include <GL/glew.h>
 #include <EGL/egl.h>
+#include <algorithm>
 #include <cstdio>
 #include <vector>
 
@@ -15,6 +16,7 @@ using namespace tta;
 int main( int argc, char** argv )
 {
 	const char* outPath = argc > 1 ? argv[ 1 ] : "render.png";
+	const char* outDir  = argc > 2 ? argv[ 2 ] : nullptr;// optional: one RGBA png per case
 	EGLDisplay dpy      = eglGetDisplay( EGL_DEFAULT_DISPLAY );
 	EGLint maj, min;
 	if( !eglInitialize( dpy, &maj, &min ) )
@@ -41,7 +43,7 @@ int main( int argc, char** argv )
 	glGetError();
 	printf( "GL: %s / %s\n", glGetString( GL_VERSION ), glGetString( GL_RENDERER ) );
 
-	const int W = 960, H = 540;
+	const int W = 1280, H = 720;
 	GLuint fbo, tex;
 	glGenFramebuffers( 1, &fbo );
 	glGenTextures( 1, &tex );
@@ -119,7 +121,7 @@ int main( int argc, char** argv )
 		snap.partial        = "com legendas em tempo real — ação, coração, Ñandú, Привет!";
 		snap.lastActivity   = 9.5;
 		snap.uiLanguage     = "pt";
-		if( ci == 0 )
+		if( ci == 99 )
 		{
 			snap.status     = "A transferir modelo ggml-base.bin... 42%";
 			snap.statusKind = 1;
@@ -142,6 +144,23 @@ int main( int argc, char** argv )
 		if( err != GL_NO_ERROR )
 			printf( "GL error 0x%x in case %zu\n", err, ci );
 
+		if( outDir )
+		{
+			std::vector< unsigned char > rgba( (size_t)W * H * 4 );
+			for( int y = 0; y < H; ++y )
+				for( int x = 0; x < W; ++x )
+				{
+					const unsigned char* s = &px[ ( (size_t)( H - 1 - y ) * W + x ) * 4 ];
+					unsigned char* d       = &rgba[ ( (size_t)y * W + x ) * 4 ];
+					float a                = s[ 3 ] / 255.0f;
+					for( int k = 0; k < 3; ++k )
+						d[ k ] = a > 0.0f ? (unsigned char)std::min( 255.0f, s[ k ] / a ) : 0;
+					d[ 3 ] = s[ 3 ];
+				}
+			char name[ 512 ];
+			snprintf( name, sizeof( name ), "%s/case_%02zu.png", outDir, ci );
+			stbi_write_png( name, W, H, 4, rgba.data(), W * 4 );
+		}
 		int cx = (int)( ci % cols ), cy = (int)( ci / cols );
 		for( int y = 0; y < H; ++y )
 			for( int x = 0; x < W; ++x )
