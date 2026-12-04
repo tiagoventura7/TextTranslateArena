@@ -40,8 +40,16 @@ jobs:
         run: ./build/engine_test ggml-base.bin pt.wav pt 1 1.0 | tee pt2en.txt
       - name: Check results
         run: |
-          grep -qi "ask not what your country" jfk.txt
-          grep -q "Resolume Arena" pt.txt
+          python3 - <<'PY'
+          import re
+          def final(f):
+              t = [l for l in open(f, encoding='utf-8') if l.startswith('FINAL:')][0]
+              return re.sub(r'[^a-zà-ÿ ]', '', t.lower())
+          j = final('jfk.txt'); p = final('pt.txt')
+          print(j); print(p)
+          assert 'ask not what your country can do for you' in re.sub(' +', ' ', j)
+          assert 'resolume arena' in p
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: test-results
@@ -75,7 +83,7 @@ jobs:
 
   macos:
     name: macOS universal
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - name: Build arm64
