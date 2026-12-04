@@ -1,0 +1,121 @@
+name: Build
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test-linux:
+    name: Tests (Linux, real Whisper model)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libglew-dev libegl-dev libgl-dev libegl-mesa0 libgl1-mesa-dri espeak-ng
+      - name: Configure & build
+        run: |
+          cmake -S . -B build -DTTA_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j4
+      - name: Correction unit tests
+        run: ./build/correction_test
+      - name: Offscreen render test
+        run: EGL_PLATFORM=surfaceless ./build/render_test render.png
+      - name: Download Whisper base model
+        run: curl -L --fail -o ggml-base.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin
+      - name: Transcribe English sample (JFK)
+        run: ./build/engine_test ggml-base.bin tests/jfk.wav en 0 1.0 | tee jfk.txt
+      - name: Transcribe Portuguese sample (espeak) with glossary
+        run: |
+          espeak-ng -v pt -s 140 -w pt.wav "Boa noite a todos. Bem-vindos ao concerto desta noite no Resolume Arena. Vamos começar daqui a pouco, obrigado."
+          ./build/engine_test ggml-base.bin pt.wav pt 0 1.0 "Resolume Arena" | tee pt.txt
+      - name: Translate Portuguese to English
+        run: ./build/engine_test ggml-base.bin pt.wav pt 1 1.0 | tee pt2en.txt
+      - name: Check results
+        run: |
+          grep -qi "ask not what your country" jfk.txt
+          grep -qi "concerto" pt.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            render.png
+            jfk.txt
+            pt.txt
+            pt2en.txt
+
+  windows:
+    name: Windows x64
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DGGML_NATIVE=OFF -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON
+      - name: Build
+        run: cmake --build build --config Release --target TextTranslate -j 4
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/TextTranslateArena-Windows | Out-Null
+          Copy-Item build/Release/TextTranslate.dll dist/TextTranslateArena-Windows/
+          Copy-Item README.md, LICENSE dist/TextTranslateArena-Windows/
+          Copy-Item docs/INSTALL-Windows.txt dist/TextTranslateArena-Windows/
+          Compress-Archive -Path dist/TextTranslateArena-Windows -DestinationPath TextTranslateArena-Windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: TextTranslateArena-Windows-x64.zip
+
+  macos:
+    name: macOS universal
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build arm64
+        run: |
+          cmake -S . -B build-arm64 -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF
+          cmake --build build-arm64 --target TextTranslate -j 4
+      - name: Build x86_64
+        run: |
+          cmake -S . -B build-x64 -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON
+          cmake --build build-x64 --target TextTranslate -j 4
+      - name: Universal bundle
+        run: |
+          mkdir -p dist/TextTranslateArena-macOS
+          cp -R build-arm64/TextTranslate.bundle dist/TextTranslateArena-macOS/
+          lipo -create build-arm64/TextTranslate.bundle/Contents/MacOS/TextTranslate build-x64/TextTranslate.bundle/Contents/MacOS/TextTranslate -output dist/TextTranslateArena-macOS/TextTranslate.bundle/Contents/MacOS/TextTranslate
+          lipo -info dist/TextTranslateArena-macOS/TextTranslate.bundle/Contents/MacOS/TextTranslate
+          codesign --force --deep -s - dist/TextTranslateArena-macOS/TextTranslate.bundle
+          cp README.md LICENSE docs/INSTALL-macOS.txt dist/TextTranslateArena-macOS/
+          cd dist && ditto -c -k --keepParent TextTranslateArena-macOS ../TextTranslateArena-macOS-universal.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: TextTranslateArena-macOS-universal.zip
+
+  release:
+    name: Publish release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ test-linux, windows, macos ]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: TextTranslateArena ${{ github.ref_name }}
+          body_path: docs/RELEASE_NOTES.md
+          files: |
+            artifacts/windows/TextTranslateArena-Windows-x64.zip
+            artifacts/macos/TextTranslateArena-macOS-universal.zip
+            artifacts/test-results/render.png

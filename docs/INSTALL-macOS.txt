@@ -1,0 +1,13 @@
+TextTranslateArena - macOS (Apple Silicon + Intel)
+
+1. Copy TextTranslate.bundle to:  ~/Documents/Resolume Arena/Extra Effects/
+2. The plugin is not notarized. If macOS blocks it, run in Terminal:
+   xattr -dr com.apple.quarantine ~/Documents/Resolume\ Arena/Extra\ Effects/TextTranslate.bundle
+3. Allow Resolume to use the microphone:
+   System Settings -> Privacy & Security -> Microphone -> Resolume Arena
+4. Restart Resolume -> Sources -> TextTranslate
+5. First use downloads the Whisper model to ~/Documents/TextTranslateArena/models.
+   On Apple Silicon, "Large v3 Turbo Q5" gives the best accuracy with Metal acceleration.
+
+To caption the Mac's own audio, use a loopback driver such as BlackHole and select it as Audio input.
+Requires macOS 11+.

@@ -1,0 +1,11 @@
+TextTranslateArena - Windows
+
+1. Copy TextTranslate.dll to:  Documents\Resolume Arena\Extra Effects\
+   (copia TextTranslate.dll para Documentos\Resolume Arena\Extra Effects\)
+2. Restart Resolume -> Sources -> TextTranslate
+3. First use downloads the Whisper model to Documents\TextTranslateArena\models
+   (needs internet once). Offline: download ggml-base.bin from
+   https://huggingface.co/ggerganov/whisper.cpp/tree/main and put it in that folder.
+4. Choose "Audio input" (or "System audio (loopback)" to caption the PC's own sound).
+
+Requires Windows 10/11 x64 and a CPU with AVX2 (2013+).

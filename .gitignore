@@ -1,0 +1,5 @@
+build*/
+*.bin
+*.part
+.DS_Store
+/dist/
