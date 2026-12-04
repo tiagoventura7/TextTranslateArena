@@ -41,7 +41,7 @@ jobs:
       - name: Check results
         run: |
           grep -qi "ask not what your country" jfk.txt
-          grep -qi "concerto" pt.txt
+          grep -q "Resolume Arena" pt.txt
       - uses: actions/upload-artifact@v4
         with:
           name: test-results
